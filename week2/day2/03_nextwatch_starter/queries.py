@@ -1,27 +1,79 @@
-"""
-NextWatch Starter — Step 2: Parameterized SQLite Queries (TODO)
-================================================================
-Complete these 3 parameterized SQL queries against movies.db:
-1. get_ranked_movies(db_path, genre, min_votes) -> INNER JOIN + GROUP BY + HAVING COUNT(*) >= ?
-2. get_unwatched_movies(db_path)                -> LEFT JOIN ... WHERE r.rating IS NULL
-3. get_year_trend(db_path)                      -> Avg rating by non-null release_year
-"""
-
+﻿
 import sqlite3
 from pathlib import Path
+
 import pandas as pd
 
 
-def get_ranked_movies(db_path: Path, genre: str = "All", min_votes: int = 50) -> pd.DataFrame:
-    """TODO: Join movies + ratings, filter by genre and HAVING COUNT(r.rating) >= min_votes."""
-    raise NotImplementedError("TODO (Class 5): Implement get_ranked_movies() in queries.py")
+def get_ranked_movies(
+    db_path: Path,
+    genre: str = "All",
+    min_votes: int = 50
+) -> pd.DataFrame:
+
+    query = """
+        SELECT
+            m.movie_id,
+            m.title,
+            m.genre,
+            m.release_year,
+            m.vec_json,
+            AVG(r.rating) AS avg_rating,
+            COUNT(r.rating) AS vote_count
+        FROM movies AS m
+        INNER JOIN ratings AS r
+            ON m.movie_id = r.movie_id
+        WHERE (? = 'All' OR m.genre = ?)
+        GROUP BY
+            m.movie_id,
+            m.title,
+            m.genre,
+            m.release_year,
+            m.vec_json
+        HAVING COUNT(r.rating) >= ?
+        ORDER BY avg_rating DESC
+    """
+
+    with sqlite3.connect(db_path) as conn:
+        return pd.read_sql_query(
+            query,
+            conn,
+            params=(genre, genre, min_votes)
+        )
 
 
 def get_unwatched_movies(db_path: Path) -> pd.DataFrame:
-    """TODO: Use LEFT JOIN to return movies with zero ratings."""
-    raise NotImplementedError("TODO (Class 5): Implement get_unwatched_movies() in queries.py")
+
+    query = """
+        SELECT
+            m.movie_id,
+            m.title,
+            m.genre,
+            m.release_year
+        FROM movies AS m
+        LEFT JOIN ratings AS r
+            ON m.movie_id = r.movie_id
+        WHERE r.rating IS NULL
+    """
+
+    with sqlite3.connect(db_path) as conn:
+        return pd.read_sql_query(query, conn)
 
 
 def get_year_trend(db_path: Path) -> pd.DataFrame:
-    """TODO: Return average rating per valid release_year (ORDER BY release_year ASC)."""
-    raise NotImplementedError("TODO (Class 5): Implement get_year_trend() in queries.py")
+
+    query = """
+        SELECT
+            m.release_year,
+            AVG(r.rating) AS avg_rating,
+            COUNT(r.rating) AS vote_count
+        FROM movies AS m
+        INNER JOIN ratings AS r
+            ON m.movie_id = r.movie_id
+        WHERE m.release_year IS NOT NULL
+        GROUP BY m.release_year
+        ORDER BY m.release_year ASC
+    """
+
+    with sqlite3.connect(db_path) as conn:
+        return pd.read_sql_query(query, conn)

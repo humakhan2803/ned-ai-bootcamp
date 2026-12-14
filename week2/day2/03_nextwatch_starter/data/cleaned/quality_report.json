@@ -1,0 +1,10 @@
+{
+    "raw_movies": 15,
+    "clean_movies": 15,
+    "invalid_release_years": 2,
+    "raw_ratings": 2085,
+    "ratings_after_deduplication": 1945,
+    "clean_ratings": 1891,
+    "duplicate_ratings_removed": 140,
+    "invalid_ratings_removed": 54
+}
